@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HED Support</title>
+    <script src="//api.bitrix24.com/api/v1/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .filters {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .filters-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #5cb85c;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4cae4c;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-create {
+            background: #5bc0de;
+            color: white;
+        }
+
+        .btn-create:hover {
+            background: #46b8da;
+        }
+
+        .requests-table {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f8f9fa;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-new {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .status-in-progress {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-on-review {
+            background: #e7d4f5;
+            color: #5a2d82;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .file-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .file-upload-btn:hover {
+            opacity: 0.9;
+        }
+
+        .file-list {
+            margin-top: 10px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .file-item button {
+            background: none;
+            border: none;
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0 5px;
+        }
+
+        .modal-footer {
+            padding: 15px 25px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-cancel {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-submit {
+            background: #5cb85c;
+            color: white;
+        }
+
+        .btn-submit:hover {
+            background: #4cae4c;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>HED Support</h1>
+    </div>
+
+    <div class="container">
+        <div class="filters">
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label>Наименование</label>
+                    <input type="text" id="filterTitle" placeholder="">
+                </div>
+                <div class="filter-group">
+                    <label>Описание</label>
+                    <input type="text" id="filterDescription" placeholder="">
+                </div>
+                <div class="filter-group">
+                    <label>Срок</label>
+                    <input type="date" id="filterDeadline">
+                </div>
+                <div class="filter-group">
+                    <label>Статус</label>
+                    <select id="filterStatus">
+                        <option value="">Выбрано 6 зн.</option>
+                        <option value="new">Новая</option>
+                        <option value="in_progress">В работе</option>
+                        <option value="on_review">На проверке</option>
+                        <option value="completed">Завершена</option>
+                        <option value="cancelled">Отменена</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <div class="filter-buttons">
+                    <button class="btn btn-primary" onclick="applyFilters()">Применить</button>
+                    <button class="btn btn-secondary" onclick="resetFilters()">Сбросить</button>
+                </div>
+                <button class="btn btn-create" onclick="openModal()">Создать заявку</button>
+            </div>
+        </div>
+
+        <div class="requests-table">
+            <div id="loadingState" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Загрузка заявок...</p>
+            </div>
+            <table id="requestsTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Наименование</th>
+                        <th>Статус</th>
+                        <th>Описание</th>
+                        <th>Реализация</th>
+                        <th>Примечание</th>
+                        <th>Оценка</th>
+                        <th>Срок</th>
+                    </tr>
+                </thead>
+                <tbody id="requestsBody">
+                </tbody>
+            </table>
+            <div id="emptyState" class="empty-state">
+                Заявки не найдены
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="createModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Создать заявку</h2>
+                <button class="modal-close" onclick="closeModal()">×</button>
+            </div>
+            <form id="createForm">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Название/суть запроса</label>
+                        <input type="text" id="requestTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Описание</label>
+                        <textarea id="requestDescription"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Файлы</label>
+                        <input type="file" id="fileInput" multiple style="display: none;">
+                        <button type="button" class="file-upload-btn" onclick="document.getElementById('fileInput').click()">
+                            <span>+</span>
+                            <span>Выбрать</span>
+                        </button>
+                        <span style="margin-left: 10px; font-size: 13px; color: #999;">Файлы не выбраны</span>
+                        <div class="file-list" id="fileList"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn btn-submit">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let selectedFiles = [];
+        let portalDomain = '';
+        let portalId = null;
+        let allRequests = [];
+        const API_URL = 'https://bi-help.manus.space';
+
+        // Initialize Bitrix24
+        BX24.init(function() {
+            BX24.getDomain(function(domain) {
+                portalDomain = domain;
+                console.log('Portal domain:', portalDomain);
+                loadRequests();
+            });
+            BX24.resizeWindow(window.innerWidth, 800);
+        });
+
+        // Load requests
+        async function loadRequests() {
+            const loadingState = document.getElementById('loadingState');
+            const requestsTable = document.getElementById('requestsTable');
+            const emptyState = document.getElementById('emptyState');
+
+            loadingState.style.display = 'block';
+            requestsTable.style.display = 'none';
+            emptyState.style.display = 'none';
+
+            try {
+                // Ensure portal exists
+                await ensurePortal();
+
+                // Load requests
+                const response = await fetch(`${API_URL}/api/trpc/requests.getByPortal?input=${encodeURIComponent(JSON.stringify({ portalId: portalId }))}`);
+                const data = await response.json();
+                
+                allRequests = data.result?.data || [];
+                renderRequests(allRequests);
+            } catch (error) {
+                console.error('Error loading requests:', error);
+                emptyState.style.display = 'block';
+            } finally {
+                loadingState.style.display = 'none';
+            }
+        }
+
+        async function ensurePortal() {
+            if (portalId) return;
+
+            try {
+                const response = await fetch(`${API_URL}/api/trpc/portals.list`);
+                const data = await response.json();
+                const portals = data.result?.data || [];
+                
+                const existingPortal = portals.find(p => p.domain === portalDomain);
+                if (existingPortal) {
+                    portalId = existingPortal.id;
+                }
+            } catch (error) {
+                console.error('Error checking portal:', error);
+            }
+        }
+
+        function renderRequests(requests) {
+            const requestsTable = document.getElementById('requestsTable');
+            const requestsBody = document.getElementById('requestsBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (requests.length === 0) {
+                requestsTable.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            requestsTable.style.display = 'table';
+            emptyState.style.display = 'none';
+
+            const statusMap = {
+                'new': { label: 'На проверке', class: 'status-new' },
+                'in_progress': { label: 'В работе', class: 'status-in-progress' },
+                'on_review': { label: 'На проверке', class: 'status-on-review' },
+                'completed': { label: 'Согласование', class: 'status-completed' },
+                'cancelled': { label: 'Отменена', class: 'status-new' }
+            };
+
+            requestsBody.innerHTML = requests.map(req => `
+                <tr>
+                    <td>${req.title}</td>
+                    <td><span class="status-badge ${statusMap[req.status]?.class || 'status-new'}">${statusMap[req.status]?.label || 'На проверке'}</span></td>
+                    <td>${req.description || ''}</td>
+                    <td>${req.estimatedHours ? req.estimatedHours + ' ч' : ''}</td>
+                    <td></td>
+                    <td></td>
+                    <td>${req.deadline ? new Date(req.deadline).toLocaleDateString('ru-RU') : ''}</td>
+                </tr>
+            `).join('');
+        }
+
+        function applyFilters() {
+            const titleFilter = document.getElementById('filterTitle').value.toLowerCase();
+            const descFilter = document.getElementById('filterDescription').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            const filtered = allRequests.filter(req => {
+                const titleMatch = !titleFilter || req.title.toLowerCase().includes(titleFilter);
+                const descMatch = !descFilter || (req.description && req.description.toLowerCase().includes(descFilter));
+                const statusMatch = !statusFilter || req.status === statusFilter;
+                return titleMatch && descMatch && statusMatch;
+            });
+
+            renderRequests(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('filterTitle').value = '';
+            document.getElementById('filterDescription').value = '';
+            document.getElementById('filterDeadline').value = '';
+            document.getElementById('filterStatus').value = '';
+            renderRequests(allRequests);
+        }
+
+        function openModal() {
+            document.getElementById('createModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('createModal').classList.remove('active');
+            document.getElementById('createForm').reset();
+            selectedFiles = [];
+            updateFileList();
+        }
+
+        // File handling
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            selectedFiles = [...selectedFiles, ...files];
+            updateFileList();
+        });
+
+        function updateFileList() {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            
+            selectedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span>📄 ${file.name}</span>
+                    <button type="button" onclick="removeFile(${index})">×</button>
+                `;
+                fileList.appendChild(fileItem);
+            });
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFileList();
+        }
+
+        // Form submission
+        document.getElementById('createForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('requestTitle').value;
+            const description = document.getElementById('requestDescription').value;
+
+            try {
+                // Ensure portal exists
+                await ensurePortal();
+
+                if (!portalId) {
+                    // Create portal first
+                    const createPortalResponse = await fetch(`${API_URL}/api/trpc/portals.create`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            domain: portalDomain,
+                            name: portalDomain,
+                        }),
+                    });
+
+                    if (createPortalResponse.ok) {
+                        await ensurePortal();
+                    }
+                }
+
+                // Create request
+                const response = await fetch(`${API_URL}/api/trpc/requests.create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        portalId: portalId,
+                        title: title,
+                        description: description,
+                        priority: 'medium',
+                    }),
+                });
+
+                if (response.ok) {
+                    BX24.im.notify('Заявка успешно создана!');
+                    closeModal();
+                    loadRequests();
+                } else {
+                    throw new Error('Failed to create request');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при создании заявки');
+            }
+        });
+    </script>
+</body>
+</html>

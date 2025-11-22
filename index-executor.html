@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HED Support - Исполнитель</title>
+    <script src="//api.bitrix24.com/api/v1/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .header-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .filters {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .filters-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #5cb85c;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4cae4c;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-create {
+            background: #5bc0de;
+            color: white;
+        }
+
+        .btn-create:hover {
+            background: #46b8da;
+        }
+
+        .requests-table {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f8f9fa;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+            cursor: pointer;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-new {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .status-in-progress {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-on-review {
+            background: #e7d4f5;
+            color: #5a2d82;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .portal-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            background: #e9ecef;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #495057;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        .detail-section {
+            margin-bottom: 25px;
+        }
+
+        .detail-section h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-item label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .detail-item .value {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .comments-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .comment-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .comment-text {
+            font-size: 14px;
+            color: #333;
+        }
+
+        .modal-footer {
+            padding: 15px 25px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-cancel {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-submit {
+            background: #5cb85c;
+            color: white;
+        }
+
+        .btn-submit:hover {
+            background: #4cae4c;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>HED Support</h1>
+        <div class="header-badge">👤 Исполнитель</div>
+    </div>
+
+    <div class="container">
+        <div class="filters">
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label>Наименование</label>
+                    <input type="text" id="filterTitle" placeholder="">
+                </div>
+                <div class="filter-group">
+                    <label>Портал</label>
+                    <select id="filterPortal">
+                        <option value="">Все порталы</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Срок</label>
+                    <input type="date" id="filterDeadline">
+                </div>
+                <div class="filter-group">
+                    <label>Статус</label>
+                    <select id="filterStatus">
+                        <option value="">Все статусы</option>
+                        <option value="new">Новая</option>
+                        <option value="in_progress">В работе</option>
+                        <option value="on_review">На проверке</option>
+                        <option value="completed">Завершена</option>
+                        <option value="cancelled">Отменена</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <div class="filter-buttons">
+                    <button class="btn btn-primary" onclick="applyFilters()">Применить</button>
+                    <button class="btn btn-secondary" onclick="resetFilters()">Сбросить</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="requests-table">
+            <div id="loadingState" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Загрузка заявок...</p>
+            </div>
+            <table id="requestsTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Портал</th>
+                        <th>Наименование</th>
+                        <th>Статус</th>
+                        <th>Описание</th>
+                        <th>Приоритет</th>
+                        <th>Оценка</th>
+                        <th>Срок</th>
+                    </tr>
+                </thead>
+                <tbody id="requestsBody">
+                </tbody>
+            </table>
+            <div id="emptyState" class="empty-state">
+                Заявки не найдены
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Детали заявки</h2>
+                <button class="modal-close" onclick="closeDetailModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <h3 id="requestTitle"></h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <label>Портал</label>
+                            <div class="value" id="detailPortal"></div>
+                        </div>
+                        <div class="detail-item">
+                            <label>Статус</label>
+                            <div class="value" id="detailStatus"></div>
+                        </div>
+                        <div class="detail-item">
+                            <label>Приоритет</label>
+                            <div class="value" id="detailPriority"></div>
+                        </div>
+                        <div class="detail-item">
+                            <label>Создана</label>
+                            <div class="value" id="detailCreated"></div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <label>Описание</label>
+                        <div class="value" id="detailDescription"></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3>Управление заявкой</h3>
+                    <div class="form-group">
+                        <label>Изменить статус</label>
+                        <select id="editStatus">
+                            <option value="new">Новая</option>
+                            <option value="in_progress">В работе</option>
+                            <option value="on_review">На проверке</option>
+                            <option value="completed">Завершена</option>
+                            <option value="cancelled">Отменена</option>
+                        </select>
+                    </div>
+                    <div class="detail-grid">
+                        <div class="form-group">
+                            <label>Оценка (часов)</label>
+                            <input type="number" id="editEstimated" placeholder="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Затрачено (часов)</label>
+                            <input type="number" id="editActual" placeholder="0">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="updateRequest()">Сохранить изменения</button>
+                </div>
+
+                <div class="comments-section">
+                    <h3>Комментарии</h3>
+                    <div id="commentsList"></div>
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>Добавить комментарий</label>
+                        <textarea id="newComment" placeholder="Введите комментарий..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="addComment()">Добавить комментарий</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="closeDetailModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allRequests = [];
+        let allPortals = [];
+        let currentRequestId = null;
+        const API_URL = 'https://bi-help.manus.space';
+
+        // Initialize Bitrix24
+        BX24.init(function() {
+            BX24.resizeWindow(window.innerWidth, 800);
+            loadData();
+        });
+
+        async function loadData() {
+            const loadingState = document.getElementById('loadingState');
+            const requestsTable = document.getElementById('requestsTable');
+            const emptyState = document.getElementById('emptyState');
+
+            loadingState.style.display = 'block';
+            requestsTable.style.display = 'none';
+            emptyState.style.display = 'none';
+
+            try {
+                // Load portals
+                const portalsResponse = await fetch(`${API_URL}/api/trpc/portals.list`);
+                const portalsData = await portalsResponse.json();
+                allPortals = portalsData.result?.data || [];
+
+                // Populate portal filter
+                const portalFilter = document.getElementById('filterPortal');
+                allPortals.forEach(portal => {
+                    const option = document.createElement('option');
+                    option.value = portal.id;
+                    option.textContent = portal.name;
+                    portalFilter.appendChild(option);
+                });
+
+                // Load all requests
+                const response = await fetch(`${API_URL}/api/trpc/requests.list`);
+                const data = await response.json();
+                
+                allRequests = data.result?.data || [];
+                renderRequests(allRequests);
+            } catch (error) {
+                console.error('Error loading data:', error);
+                emptyState.style.display = 'block';
+            } finally {
+                loadingState.style.display = 'none';
+            }
+        }
+
+        function getPortalName(portalId) {
+            const portal = allPortals.find(p => p.id === portalId);
+            return portal ? portal.name : `Portal #${portalId}`;
+        }
+
+        function renderRequests(requests) {
+            const requestsTable = document.getElementById('requestsTable');
+            const requestsBody = document.getElementById('requestsBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (requests.length === 0) {
+                requestsTable.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            requestsTable.style.display = 'table';
+            emptyState.style.display = 'none';
+
+            const statusMap = {
+                'new': { label: 'Новая', class: 'status-new' },
+                'in_progress': { label: 'В работе', class: 'status-in-progress' },
+                'on_review': { label: 'На проверке', class: 'status-on-review' },
+                'completed': { label: 'Завершена', class: 'status-completed' },
+                'cancelled': { label: 'Отменена', class: 'status-new' }
+            };
+
+            const priorityMap = {
+                'low': 'Низкий',
+                'medium': 'Средний',
+                'high': 'Высокий',
+                'urgent': 'Срочно'
+            };
+
+            requestsBody.innerHTML = requests.map(req => `
+                <tr onclick="openDetailModal(${req.id})">
+                    <td><span class="portal-badge">${getPortalName(req.portalId)}</span></td>
+                    <td>${req.title}</td>
+                    <td><span class="status-badge ${statusMap[req.status]?.class || 'status-new'}">${statusMap[req.status]?.label || 'Новая'}</span></td>
+                    <td>${req.description || '-'}</td>
+                    <td>${priorityMap[req.priority] || '-'}</td>
+                    <td>${req.estimatedHours ? req.estimatedHours + ' ч' : '-'}</td>
+                    <td>${req.deadline ? new Date(req.deadline).toLocaleDateString('ru-RU') : '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function applyFilters() {
+            const titleFilter = document.getElementById('filterTitle').value.toLowerCase();
+            const portalFilter = document.getElementById('filterPortal').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            const filtered = allRequests.filter(req => {
+                const titleMatch = !titleFilter || req.title.toLowerCase().includes(titleFilter);
+                const portalMatch = !portalFilter || req.portalId.toString() === portalFilter;
+                const statusMatch = !statusFilter || req.status === statusFilter;
+                return titleMatch && portalMatch && statusMatch;
+            });
+
+            renderRequests(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('filterTitle').value = '';
+            document.getElementById('filterPortal').value = '';
+            document.getElementById('filterDeadline').value = '';
+            document.getElementById('filterStatus').value = '';
+            renderRequests(allRequests);
+        }
+
+        async function openDetailModal(requestId) {
+            currentRequestId = requestId;
+            const request = allRequests.find(r => r.id === requestId);
+            if (!request) return;
+
+            const statusMap = {
+                'new': 'Новая',
+                'in_progress': 'В работе',
+                'on_review': 'На проверке',
+                'completed': 'Завершена',
+                'cancelled': 'Отменена'
+            };
+
+            const priorityMap = {
+                'low': 'Низкий',
+                'medium': 'Средний',
+                'high': 'Высокий',
+                'urgent': 'Срочно'
+            };
+
+            document.getElementById('requestTitle').textContent = request.title;
+            document.getElementById('detailPortal').textContent = getPortalName(request.portalId);
+            document.getElementById('detailStatus').textContent = statusMap[request.status] || 'Новая';
+            document.getElementById('detailPriority').textContent = priorityMap[request.priority] || 'Средний';
+            document.getElementById('detailCreated').textContent = new Date(request.createdAt).toLocaleString('ru-RU');
+            document.getElementById('detailDescription').textContent = request.description || 'Нет описания';
+
+            document.getElementById('editStatus').value = request.status;
+            document.getElementById('editEstimated').value = request.estimatedHours || '';
+            document.getElementById('editActual').value = request.actualHours || '';
+
+            // Load comments
+            try {
+                const response = await fetch(`${API_URL}/api/trpc/comments.getByRequest?input=${encodeURIComponent(JSON.stringify({ requestId }))}`);
+                const data = await response.json();
+                const comments = data.result?.data || [];
+                
+                const commentsList = document.getElementById('commentsList');
+                if (comments.length === 0) {
+                    commentsList.innerHTML = '<p style="color: #999; font-size: 14px;">Комментариев пока нет</p>';
+                } else {
+                    commentsList.innerHTML = comments.map(c => `
+                        <div class="comment-item">
+                            <div class="comment-header">
+                                <span>${new Date(c.createdAt).toLocaleString('ru-RU')}</span>
+                            </div>
+                            <div class="comment-text">${c.content}</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading comments:', error);
+            }
+
+            document.getElementById('detailModal').classList.add('active');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+            document.getElementById('newComment').value = '';
+            currentRequestId = null;
+        }
+
+        async function updateRequest() {
+            if (!currentRequestId) return;
+
+            const status = document.getElementById('editStatus').value;
+            const estimatedHours = parseInt(document.getElementById('editEstimated').value) || null;
+            const actualHours = parseInt(document.getElementById('editActual').value) || null;
+
+            try {
+                const response = await fetch(`${API_URL}/api/trpc/requests.update`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: currentRequestId,
+                        status,
+                        estimatedHours,
+                        actualHours
+                    }),
+                });
+
+                if (response.ok) {
+                    BX24.im.notify('Заявка обновлена!');
+                    closeDetailModal();
+                    loadData();
+                } else {
+                    throw new Error('Failed to update');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при обновлении заявки');
+            }
+        }
+
+        async function addComment() {
+            if (!currentRequestId) return;
+
+            const content = document.getElementById('newComment').value.trim();
+            if (!content) return;
+
+            try {
+                const response = await fetch(`${API_URL}/api/trpc/comments.create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        requestId: currentRequestId,
+                        content: content,
+                        isInternal: 0
+                    }),
+                });
+
+                if (response.ok) {
+                    document.getElementById('newComment').value = '';
+                    openDetailModal(currentRequestId); // Reload comments
+                } else {
+                    throw new Error('Failed to add comment');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при добавлении комментария');
+            }
+        }
+    </script>
+</body>
+</html>
